@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Heartbeat Studio"
+rootProject.name = "pulse_music"
 include(":app")

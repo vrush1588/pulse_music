@@ -1,8 +1,8 @@
-# Heartbeat Studio
+# Pulse Music
 
 **Your body writes the music.** No hands, no instrument skills.
 
-Heartbeat Studio is an Android app that turns your live pulse, breathing, heart-rate variability and
+Pulse Music is an Android app that turns your live pulse, breathing, heart-rate variability and
 (optionally) facial expression into music while you sit in front of your phone. It reads them with
 the front camera and the **Presage SmartSpectra SDK**, all on the phone. Your heart rate sets the
 tempo and a "lub-dub" kick drum, your breathing swells the chords, and a smile switches to a bright
