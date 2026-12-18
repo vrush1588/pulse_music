@@ -248,14 +248,21 @@ fun JamScreen(vm: HeartbeatViewModel, previewView: PreviewView, onStop: () -> Un
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             JamTimer(vm.secondsLeft, vm.length.seconds, Modifier.weight(1f))
-            Spacer(Modifier.width(16.dp))
+            if (!vm.manualMood) {
+                Spacer(Modifier.width(12.dp))
+                ExpressionSmiley(vm.liveExpression)
+            }
+            Spacer(Modifier.width(12.dp))
             MoodSmiley(vm.mood)
         }
 
         // Visualizer, with the (optional) camera preview in the corner. The PreviewView stays
         // attached even when hidden so the SDK always has a surface.
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            Visualizer(vm.engine, vm.breath, vm.mood, vm.energy, Modifier.fillMaxSize())
+            Visualizer(
+                vm.engine, vm.pulseTrace, vm.bellyTrace.ifEmpty { vm.chestTrace },
+                vm.mood, vm.energy, Modifier.fillMaxSize(),
+            )
             if (!vm.simulated) {
                 AndroidView(
                     factory = { previewView },
@@ -289,7 +296,7 @@ fun JamScreen(vm: HeartbeatViewModel, previewView: PreviewView, onStop: () -> Un
             color = HbText, fontSize = 13.sp,
         )
         if (!vm.manualMood) {
-            Text("Expression: ${vm.liveExpression ?: "–"}  (smile = bright, surprise = crash)", color = HbTextDim, fontSize = 13.sp)
+            Text("Expression: ${vm.liveExpression?.let { "${expressionEmoji(it)} $it" } ?: "–"}  (smile = bright, surprise = crash)", color = HbTextDim, fontSize = 13.sp)
         }
 
         // Manual controls: key + crash (when expressions are off or simulated).
@@ -347,6 +354,51 @@ private fun JamTimer(secondsLeft: Int, totalSeconds: Int, modifier: Modifier = M
             color = HbGold,
             trackColor = HbSurfaceHigh,
         )
+    }
+}
+
+/** Emoji for an SDK expression label ("Happy", "Surprise", "Sad", ...). */
+private fun expressionEmoji(label: String): String {
+    val l = label.lowercase()
+    return when {
+        "happ" in l -> "😄"
+        "surpris" in l -> "😮"
+        "sad" in l -> "😢"
+        "ang" in l -> "😠"
+        "fear" in l -> "😨"
+        "disgust" in l -> "🤢"
+        "contempt" in l -> "😒"
+        "neutral" in l -> "😐"
+        else -> "🙂"
+    }
+}
+
+/** Your face as the camera reads it right now. Pops when the expression changes. */
+@Composable
+private fun ExpressionSmiley(expression: String?) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Your expression: ${expression ?: "not detected yet"}"
+        },
+    ) {
+        AnimatedContent(
+            targetState = expression,
+            transitionSpec = {
+                (scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.45f)) + fadeIn()) togetherWith
+                    (scaleOut(targetScale = 0.4f) + fadeOut())
+            },
+            label = "expression",
+        ) { ex ->
+            Box(
+                Modifier.size(56.dp).clip(CircleShape).background(HbSurfaceHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(ex?.let(::expressionEmoji) ?: "👀", fontSize = 30.sp)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(expression ?: "Looking…", color = HbTextDim, fontSize = 13.sp)
     }
 }
 

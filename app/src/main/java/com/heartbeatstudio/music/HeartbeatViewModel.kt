@@ -17,6 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -69,6 +70,11 @@ class HeartbeatViewModel(app: Application) : AndroidViewModel(app), PresageSessi
     /** Raw breath phase 0..1 from the newest trace sample (the UI smooths it), null = no signal. */
     var breath by mutableStateOf<Float?>(null); private set
 
+    /** Live waveforms for the visualizer, straight from the SDK (memory only, cleared each jam). */
+    var pulseTrace by mutableStateOf<List<Float>>(emptyList()); private set
+    var chestTrace by mutableStateOf<List<Float>>(emptyList()); private set
+    var bellyTrace by mutableStateOf<List<Float>>(emptyList()); private set
+
     // ---------------- Result ----------------
     var lastSummary by mutableStateOf<SessionSummary?>(null); private set
     var lastTrack by mutableStateOf<File?>(null); private set
@@ -109,12 +115,17 @@ class HeartbeatViewModel(app: Application) : AndroidViewModel(app), PresageSessi
         mood = mapper.current().mood
     }
 
+    override fun onPulseTrace(samples: List<Float>) {
+        if (active) pulseTrace = samples
+    }
+
     override fun onBreathing(perMinute: Float) {
         if (active) liveBreathRate = perMinute
     }
 
     override fun onTraces(chest: List<Float>, belly: List<Float>) {
         if (!active) return
+        chestTrace = chest; bellyTrace = belly
         // Belly wave first (bigger, cleaner motion), chest as a fallback.
         val phase = breathPhase(belly) ?: breathPhase(chest)
         mapper.setBreath(phase)                       // -> pad swell + filter
@@ -225,8 +236,21 @@ class HeartbeatViewModel(app: Application) : AndroidViewModel(app), PresageSessi
             var bpm = 70f
             var t = 0.0
             val belly = ArrayDeque<Float>()
+            val wave = ArrayDeque<Float>()
+            var beatPhase = 0.0
             var nextPulse = 0
             while (isActive) {
+                // Pulse waveform: 30 samples/s, a fast upstroke and a slower fall with a small
+                // second bump, like a real pulse wave.
+                repeat(3) {
+                    beatPhase = (beatPhase + bpm / 60.0 / 30.0) % 1.0
+                    val up = if (beatPhase < 0.15) beatPhase / 0.15 else exp(-(beatPhase - 0.15) * 4.5)
+                    val notch = 0.18 * exp(-((beatPhase - 0.45) * (beatPhase - 0.45)) / 0.003)
+                    wave.addLast((up + notch + Random.nextDouble(-0.03, 0.03)).toFloat())
+                }
+                while (wave.size > 180) wave.removeFirst()
+                onPulseTrace(wave.toList())
+
                 // Breathing trace: 10 samples/s.
                 t += 0.1
                 belly.addLast((sin(2 * PI * t * 7.0 / 60.0) + Random.nextDouble(-0.05, 0.05)).toFloat())
@@ -248,6 +272,7 @@ class HeartbeatViewModel(app: Application) : AndroidViewModel(app), PresageSessi
         hint = null; error = null
         liveBpm = null; liveBreathRate = null; liveHrv = null; liveExpression = null
         breath = null; energy = 0.35f; baselineReady = false
+        pulseTrace = emptyList(); chestTrace = emptyList(); bellyTrace = emptyList()
     }
 
     override fun onCleared() {

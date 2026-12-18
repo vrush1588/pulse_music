@@ -24,7 +24,7 @@ import kotlin.random.Random
 class HeartbeatComposer(seed: Long = System.nanoTime()) {
 
     /** One rendered beat. [crash] = a cymbal crash starts on this beat. */
-    class Beat(val samples: FloatArray, val index: Int, val params: MusicParams, val crash: Boolean)
+    class Beat(val samples: FloatArray, val index: Int, val params: MusicParams, val crash: Boolean, val kick: Boolean)
 
     private val rnd = Random(seed)
     private var beatIndex = 0
@@ -75,7 +75,8 @@ class HeartbeatComposer(seed: Long = System.nanoTime()) {
         }
 
         // Kick as a heartbeat "lub-dub". Calm = beats 1 & 3, excited = every beat.
-        if (beatInBar % 2 == 0 || e > 0.6f) {
+        val kick = beatInBar % 2 == 0 || e > 0.6f
+        if (kick) {
             Synth.kick(main, 0, 0.9f)
             Synth.kick(main, step, 0.45f)
         }
@@ -108,7 +109,7 @@ class HeartbeatComposer(seed: Long = System.nanoTime()) {
         }
 
         val out = mixBeat(beatLen, p.breath ?: NEUTRAL_BREATH)
-        val beat = Beat(out, beatIndex, p, crash)
+        val beat = Beat(out, beatIndex, p, crash, kick)
         beatIndex++
         return beat
     }

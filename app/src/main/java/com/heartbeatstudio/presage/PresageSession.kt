@@ -24,6 +24,7 @@ import com.presagetech.smartspectra.proto.MetricsProto
  *  Live signals read (see onMetrics()):
  *    - metrics.cardio.pulseRateList      -> pulse, bpm (SDK ~12 s average)       -> Listener.onPulse
  *    - metrics.cardio.hrvList[].rmssd    -> HRV RMSSD, ms (needs ~60 s)           -> Listener.onHrv
+ *    - metrics.cardio.arterialPressureTraceList -> live pulse waveform              -> Listener.onPulseTrace
  *    - metrics.breathing.rateList        -> breathing rate, breaths/min           -> Listener.onBreathing
  *    - metrics.breathing.upperTraceList  -> chest motion trace                    -> Listener.onTraces
  *    - metrics.breathing.lowerTraceList  -> belly motion trace                    -> Listener.onTraces
@@ -48,6 +49,8 @@ class PresageSession(private val listener: Listener) {
         fun onHrv(rmssdMs: Double)
         fun onExpression(label: String)
         fun onTraces(chest: List<Float>, belly: List<Float>)
+        /** Live pulse waveform from the camera (arterial pressure trace, unscaled). */
+        fun onPulseTrace(samples: List<Float>)
     }
 
     enum class Status { Idle, Starting, Measuring, Stopping, Error }
@@ -63,10 +66,12 @@ class PresageSession(private val listener: Listener) {
     private var lastExprTs = Long.MIN_VALUE
     private var lastUpperTs = Long.MIN_VALUE
     private var lastLowerTs = Long.MIN_VALUE
+    private var lastPulseTraceTs = Long.MIN_VALUE
 
     // Local trace buffers (used for the breathing layer). Memory only.
     private val chest = ArrayDeque<Float>()
     private val belly = ArrayDeque<Float>()
+    private val pulseWave = ArrayDeque<Float>()
 
     private fun sdkOrNull(): SmartSpectraSdk? =
         runCatching { SmartSpectraSdk.shared }.getOrNull()
@@ -184,6 +189,13 @@ class PresageSession(private val listener: Listener) {
                 lastHrvTs = it.timestamp
                 listener.onHrv(it.rmssd)
             }
+            var pulseChanged = false
+            for (s in cardio.arterialPressureTraceList) {
+                if (s.timestamp > lastPulseTraceTs) {
+                    lastPulseTraceTs = s.timestamp; pulseWave.push(s.value, PULSE_CAPACITY); pulseChanged = true
+                }
+            }
+            if (pulseChanged) listener.onPulseTrace(pulseWave.toList())
         }
 
         if (m.hasBreathing()) {
@@ -220,21 +232,23 @@ class PresageSession(private val listener: Listener) {
         }
     }
 
-    private fun ArrayDeque<Float>.push(v: Float) {
+    private fun ArrayDeque<Float>.push(v: Float, capacity: Int = TRACE_CAPACITY) {
         addLast(v)
-        while (size > TRACE_CAPACITY) removeFirst()
+        while (size > capacity) removeFirst()
     }
 
     private fun resetBuffers() {
         lastPulseTs = Long.MIN_VALUE; lastBreathTs = Long.MIN_VALUE; lastHrvTs = Long.MIN_VALUE
         lastExprTs = Long.MIN_VALUE; lastUpperTs = Long.MIN_VALUE; lastLowerTs = Long.MIN_VALUE
-        chest.clear(); belly.clear()
+        lastPulseTraceTs = Long.MIN_VALUE
+        chest.clear(); belly.clear(); pulseWave.clear()
     }
 
 
     private companion object {
         const val TAG = "HeartbeatSdk"
         const val TRACE_CAPACITY = 300
+        const val PULSE_CAPACITY = 180   // a few seconds of pulse waveform
 
         /** Newest element with timestamp > [after] that passes [valid], or null. */
         inline fun <T> List<T>.newest(after: Long, ts: (T) -> Long, valid: (T) -> Boolean): T? {

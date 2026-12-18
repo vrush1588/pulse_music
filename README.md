@@ -44,11 +44,11 @@ _TODO: Consent · Ready · Jam · Track_
 
 | Your body | SDK signal | Music | Visuals |
 |---|---|---|---|
-| Pulse | `metrics.cardio.pulseRateList` | **Tempo** = your heart rate (60–140 bpm). Rising above your own resting pulse adds layers: hats → bass → snare → fast hats, and the kick goes from beats 1 & 3 to every beat | Orb thumps "lub-dub" each beat; one ripple ring per layer |
-| Breathing (belly, chest as fallback) | `metrics.breathing.lowerTraceList` / `upperTraceList` | Breathing **in** makes the chord pad louder and opens a low-pass filter (brighter). Breathing **out** softens it | Orb grows as you breathe in, shrinks as you breathe out |
+| Pulse | `metrics.cardio.pulseRateList`, `arterialPressureTraceList` | **Tempo** = your heart rate (60–140 bpm). Rising above your own resting pulse adds layers: hats → bass → snare → fast hats, and the kick goes from beats 1 & 3 to every beat | Your live **pulse wave** (the SDK’s pulse waveform), plotted like Pause Pal’s waves; the mascot hops on every kick |
+| Breathing (belly, chest as fallback) | `metrics.breathing.lowerTraceList` / `upperTraceList` | Breathing **in** makes the chord pad louder and opens a low-pass filter (brighter). Breathing **out** softens it | Your live **breathing wave** (belly trace, chest as fallback) |
 | Breathing rate | `metrics.breathing.rateList` | Shown live | Shown live |
-| Heart-rate variability (RMSSD) | `metrics.cardio.hrvList[].rmssd` | **Melody variety**: more passing notes and jumps | More and faster orbiting sparks |
-| Expression (opt-in) | `metrics.face.expressionList` | Happy → **major key**; Sad, Angry, Fear, Disgust, Contempt → minor; **Neutral → no change**; Surprise → **cymbal crash** (4 s cooldown) | Warm / cool colours; white flash on a crash |
+| Heart-rate variability (RMSSD) | `metrics.cardio.hrvList[].rmssd` | **Melody variety**: more passing notes and jumps | Shown live |
+| Expression (opt-in) | `metrics.face.expressionList` | Happy → **major key**; Sad, Angry, Fear, Disgust, Contempt → minor; **Neutral → no change**; Surprise → **cymbal crash** (4 s cooldown) | Live expression emoji; warm / cool colours and a 😊 / 😔 mood smiley; on a crash the mascot jumps with arms up and the screen flashes white |
 | Framing | `sdk.validationStatus` | n/a | Positioning hints ("Keep your upper chest in view") |
 | SDK state | `sdk.processingStatus`, `sdk.error` | n/a | Starting / error messages |
 
@@ -58,7 +58,7 @@ above it = 100%.
 
 **Timing:** the SDK pulse is about a 12 s average, so tempo and intensity follow changes over
 10–20 s. Breathing is the fast channel. The breath trace arrives about every second, so the pads
-and the orb move with each breath. HRV starts after about 60 s.
+and the breathing wave move with each breath. HRV starts after about 60 s.
 
 ## Where to verify the SDK use
 

@@ -46,7 +46,7 @@ data class SessionSummary(
 class HeartbeatMusicEngine(private val mapper: SignalMapper) {
 
     /** Where playback is right now (for visuals that stay in time with what you hear). */
-    data class Position(val beatIndex: Int, val fraction: Float, val params: MusicParams, val crash: Boolean)
+    data class Position(val beatIndex: Int, val fraction: Float, val params: MusicParams, val crash: Boolean, val kick: Boolean)
 
     private class Mark(val startFrame: Long, val frames: Int, val beat: HeartbeatComposer.Beat)
 
@@ -128,7 +128,7 @@ class HeartbeatMusicEngine(private val mapper: SignalMapper) {
         synchronized(lock) {
             val m = marks.lastOrNull { it.startFrame <= played } ?: return null
             val frac = ((played - m.startFrame).toFloat() / m.frames).coerceIn(0f, 1f)
-            return Position(m.beat.index, frac, m.beat.params, m.beat.crash)
+            return Position(m.beat.index, frac, m.beat.params, m.beat.crash, m.beat.kick)
         }
     }
 
