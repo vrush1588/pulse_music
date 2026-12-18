@@ -60,6 +60,29 @@ above it = 100%.
 10–20 s. Breathing is the fast channel. The breath trace arrives about every second, so the pads
 and the breathing wave move with each breath. HRV starts after about 60 s.
 
+### Bright vs Moody
+
+The music always plays in one of two moods. They change how it sounds and how the screen looks.
+Tempo, drums and the breathing pad work the same in both.
+
+| | **Bright** 😊 | **Moody** 😔 |
+|---|---|---|
+| Key | Major key: happy, uplifting | Minor key: sad, thoughtful |
+| Chords | I – V – vi – IV (the classic cheerful pop progression) | i – VI – III – VII (darker, more cinematic) |
+| Melody sound | Sharper, sparkly pluck | Softer, rounder pluck |
+| Screen colours | Warm orange / pink | Cool blue / purple |
+| Mood smiley | 😊 | 😔 |
+| Mascot | Smiles | Small frown |
+
+**What switches it:**
+- **Expressions on (camera):** smiling switches to Bright. A sad, angry, fearful, disgusted or
+  contemptuous face switches to Moody. A neutral face keeps the current mood. The switch is
+  smoothed, so a quick flicker of expression won't flip it.
+- **Expressions off, or simulated mode:** tap the **Bright** / **Moody** buttons.
+- **Start of a jam:** set by "Starting key" on the Ready screen.
+
+The track screen at the end says which mood your track was mostly in.
+
 ## Where to verify the SDK use
 
 All SmartSpectra SDK calls are in **one file**:
