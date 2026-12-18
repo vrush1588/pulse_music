@@ -1,6 +1,16 @@
 package com.heartbeatstudio.ui
 
 import android.media.MediaPlayer
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -120,7 +131,7 @@ fun ConsentScreen(vm: HeartbeatViewModel, onContinue: () -> Unit, onSimulated: (
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Title("Heartbeat Studio", "Your body writes the music. No hands, no instrument skills.")
+        Title("Pulse Music", "Your body writes the music. No hands, no instrument skills.")
         InfoCard(
             "How it works",
             listOf(
@@ -229,15 +240,16 @@ fun ReadyScreen(vm: HeartbeatViewModel, onStart: () -> Unit, onSimulated: () -> 
 @Composable
 fun JamScreen(vm: HeartbeatViewModel, previewView: PreviewView, onStop: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Top bar: camera badge + time left.
+        // Top: camera badge, then the big timer and the mood smiley.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (vm.simulated) HbGold else HbLive))
             Spacer(Modifier.width(8.dp))
             Text(if (vm.simulated) "Simulated signals" else "Camera on", color = HbText, fontSize = 15.sp)
-            Spacer(Modifier.weight(1f))
-            val m = vm.secondsLeft / 60
-            val s = vm.secondsLeft % 60
-            Text("%d:%02d left".format(m, s), color = HbText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            JamTimer(vm.secondsLeft, vm.length.seconds, Modifier.weight(1f))
+            Spacer(Modifier.width(16.dp))
+            MoodSmiley(vm.mood)
         }
 
         // Visualizer, with the (optional) camera preview in the corner. The PreviewView stays
@@ -301,6 +313,73 @@ fun JamScreen(vm: HeartbeatViewModel, previewView: PreviewView, onStop: () -> Un
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(containerColor = HbSurfaceHigh, contentColor = HbText),
         ) { Text("Stop and save track", fontSize = 17.sp) }
+    }
+}
+
+/** Big countdown with a bar that empties as the jam runs. */
+@Composable
+private fun JamTimer(secondsLeft: Int, totalSeconds: Int, modifier: Modifier = Modifier) {
+    val m = secondsLeft / 60
+    val s = secondsLeft % 60
+    val fraction by animateFloatAsState(
+        targetValue = secondsLeft.toFloat() / totalSeconds.coerceAtLeast(1),
+        animationSpec = tween(durationMillis = 900, easing = LinearEasing),
+        label = "timer",
+    )
+    Column(
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = "$m minutes $s seconds left"
+        },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                "%d:%02d".format(m, s),
+                color = if (secondsLeft <= 10) HbGold else HbText,
+                fontSize = 44.sp, fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("left", color = HbTextDim, fontSize = 16.sp, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+            color = HbGold,
+            trackColor = HbSurfaceHigh,
+        )
+    }
+}
+
+/** Smiley that shows the current musical mood and pops when it changes. */
+@Composable
+private fun MoodSmiley(mood: Mood) {
+    val c1 = moodColors(mood).first
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Mood: ${if (mood == Mood.MAJOR) "bright" else "moody"}"
+        },
+    ) {
+        AnimatedContent(
+            targetState = mood,
+            transitionSpec = {
+                (scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.45f)) + fadeIn()) togetherWith
+                    (scaleOut(targetScale = 0.4f) + fadeOut())
+            },
+            label = "smiley",
+        ) { m ->
+            val (a, b) = moodColors(m)
+            Box(
+                Modifier.size(72.dp).clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (m == Mood.MAJOR) "😊" else "😔", fontSize = 40.sp)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(if (mood == Mood.MAJOR) "Bright" else "Moody", color = c1, fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold)
     }
 }
 
