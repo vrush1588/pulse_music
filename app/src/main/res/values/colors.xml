@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hb_bg">#FF0E0B1A</color>
+    <color name="hb_icon_bg">#FF1B1433</color>
+    <color name="hb_icon_heart">#FFFF5C8A</color>
+    <color name="hb_icon_wave">#FFFFD27A</color>
+</resources>
