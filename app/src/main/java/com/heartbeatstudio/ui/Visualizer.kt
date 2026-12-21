@@ -113,6 +113,25 @@ fun Visualizer(
             textMeasurer = textMeasurer, labelStyle = label,
         )
 
+        // Beat rings: every kick sends a ring out from the mascot, every crash a big gold one.
+        val ringC = Offset(w / 2, h * 0.80f)
+        val baseR = min(w, h) * 0.10f
+        if (kick || crash) {
+            val reach = if (crash) 4.5f else 2.6f
+            val ringR = baseR * (1.1f + frac * reach)
+            val a = (1f - frac).coerceIn(0f, 1f)
+            drawCircle(
+                (if (crash) HbGold else c1).copy(alpha = 0.55f * a), ringR, ringC,
+                style = Stroke(width = (if (crash) 5.dp else 3.dp).toPx() * a + 1f),
+            )
+            drawCircle(c2.copy(alpha = 0.18f * a), ringR * 0.7f, ringC)
+        }
+        // Energy glow under the stage: grows as more layers join.
+        drawCircle(
+            Brush.radialGradient(listOf(c1.copy(alpha = 0.10f + 0.25f * energy.coerceIn(0f, 1f)), Color.Transparent), ringC, baseR * 4f),
+            baseR * 4f, ringC,
+        )
+
         // Mascot near the bottom: hops on kicks, jumps on crashes.
         drawMascot(
             center = Offset(w / 2, h * 0.80f),

@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -25,6 +26,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.heartbeatstudio.music.HeartbeatViewModel
 import com.heartbeatstudio.music.Screen
+import com.heartbeatstudio.ui.AuroraBackground
 import com.heartbeatstudio.ui.ConsentScreen
 import com.heartbeatstudio.ui.HbBg
 import com.heartbeatstudio.ui.HeartbeatTheme
@@ -61,7 +63,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Dark app: light status/navigation bar icons.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
 
         // Force SDK telemetry OFF before anything else; it is only enabled per jam on opt-in.
         vm.presage.applyPrivacyDefaults()
@@ -74,7 +80,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             HeartbeatTheme {
-                Box(Modifier.fillMaxSize().background(HbBg)) {
+                val bgMood = when (vm.screen) {
+                    Screen.Jam -> vm.mood
+                    Screen.Track -> vm.lastSummary?.mainMood ?: vm.mood
+                    else -> vm.startMood
+                }
+                AuroraBackground(bgMood) {
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) { AppContent() }
                 }
             }
