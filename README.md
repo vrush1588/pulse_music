@@ -10,8 +10,8 @@ key. At the end you get a track that your body wrote, which you can play back, s
 
 Built for the **Presage SmartSpectra SDK Challenge (round 2)**.
 
-- DEV post: _TODO_
-- Demo video: _TODO_
+- DEV post: [Pulse Music: Your Heartbeat Writes the Song](https://dev.to/vrushali_dev_15/heartbeat-studio-compose-a-song-with-your-heartbeat-3gn)
+- Demo video: [watch on YouTube](https://www.youtube.com/watch?v=dOQ49upN-is) (1:37)
 
 ## Prize categories
 
@@ -24,13 +24,15 @@ Built for the **Presage SmartSpectra SDK Challenge (round 2)**.
 
 ## Screenshots
 
-_TODO: Consent · Ready · Jam · Track_
+| Ready | Jam | Track |
+|---|---|---|
+| <img src="docs/screenshots/ready.jpg" width="240" alt="Ready screen: jam length and starting mood"> | <img src="docs/screenshots/jam.jpg" width="240" alt="Jam screen: live pulse and breathing waves, tempo and breathing rate"> | <img src="docs/screenshots/track.jpg" width="240" alt="Track screen: player and summary of how your body shaped the track"> |
 
 ## Flow (4 screens, one Activity)
 
 1. **Consent:** what the camera does, what is saved and what is not. The camera checkbox is
    required. Two optional switches, both **off** by default: *Facial expressions change the key*
-   and *Anonymous SDK diagnostics*. There is also a "Try simulated mode (no camera)" link.
+   and *Share SDK diagnostics with Presage*. There is also a "Try simulated mode (no camera)" link.
 2. **Ready:** choose a length (1, 3 or 5 min) and a starting key (Bright / Moody), plus tips for a
    good signal. Shows how many tracks are saved, with "Delete all my tracks".
 3. **Jam:** a full-screen visualizer driven by your body (see below). Live numbers show what each
@@ -143,7 +145,10 @@ Everything new for round 2 is in `music/` and `ui/`:
 - **SDK telemetry: off by default, opt-in.** In SDK 3.4.0 `enableTelemetry` defaults to `true`, so
   the app **forces it to `false` at launch** (`PresageSession.applyPrivacyDefaults()` in
   `MainActivity.onCreate`). It is set to `true` for a jam only if you turn on
-  "Anonymous SDK diagnostics".
+  "Share SDK diagnostics with Presage". It then sends session summaries (such as SDK version, device
+  model, OS, performance and error codes), not video frames or measured vital signs. Requests are
+  authenticated, so don't treat them as anonymous. See Presage's
+  [Telemetry and Privacy](https://smartspectra.presagetech.com/docs/telemetry-and-privacy) page.
 - **The SDK contacts Presage's servers** to check the API key and download its models. The app
   uploads no video frames.
 - **No accounts, ads, analytics or AI services.** Consent choices are memory-only and reset when

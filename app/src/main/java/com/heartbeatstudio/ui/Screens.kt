@@ -320,7 +320,7 @@ fun ConsentScreen(vm: HeartbeatViewModel, onContinue: () -> Unit, onSimulated: (
                 vm.expressionsOptIn,
             ) { vm.expressionsOptIn = it }
             ToggleRow(
-                "Anonymous SDK diagnostics",
+                "Share SDK diagnostics with Presage",
                 "Optional. Performance data only: no video, no readings.",
                 vm.telemetryOptIn,
             ) { vm.telemetryOptIn = it }
